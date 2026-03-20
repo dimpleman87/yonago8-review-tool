@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=390, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>口コミ投稿サポート｜米子エイト</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;700&family=Noto+Sans+JP:wght@300;400;500&display=swap');
+
+:root {
+  --bg: #f5f0eb;
+  --surface: #ffffff;
+  --ink: #1a1612;
+  --ink-sub: #6b6258;
+  --gold: #9a7b4f;
+  --gold-light: #c4a068;
+  --gold-pale: #f0e6d6;
+  --border: #ddd5c8;
+  --success: #4a7c59;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-weight: 300;
+  font-size: 22px;
+  min-height: 100vh;
+  padding-bottom: 48px;
+}
+
+.header { background:var(--ink); padding:26px 20px 22px; text-align:center; }
+.header::after { content:''; display:block; width:40px; height:1px; background:var(--gold-light); margin:10px auto 0; }
+.header-sub { font-size:14px; letter-spacing:0.4em; color:var(--gold-light); font-family:'Shippori Mincho',serif; margin-bottom:6px; }
+.header h1 { font-family:'Shippori Mincho',serif; font-size:26px; color:#fff; letter-spacing:0.15em; font-weight:700; }
+
+.progress-wrap { padding:16px 20px 0; }
+.progress-bar-bg { height:4px; background:var(--border); border-radius:2px; overflow:hidden; }
+.progress-bar-fill { height:100%; background:linear-gradient(90deg,var(--gold),var(--gold-light)); border-radius:2px; transition:width 0.5s cubic-bezier(0.4,0,0.2,1); width:0%; }
+.progress-label { text-align:right; font-size:16px; color:var(--ink-sub); margin-top:6px; }
+
+.screen { display:none; }
+.screen.active { display:block; animation:rise 0.3s ease both; }
+@keyframes rise { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+
+.card { background:var(--surface); margin:16px 16px 0; border-radius:8px; padding:28px 20px; box-shadow:0 1px 4px rgba(0,0,0,0.06); }
+
+.q-no { font-size:15px; letter-spacing:0.35em; color:var(--gold); font-family:'Shippori Mincho',serif; margin-bottom:12px; }
+.q-text { font-size:28px; font-weight:500; line-height:1.55; color:var(--ink); margin-bottom:24px; }
+.q-note { background:var(--gold-pale); border-left:4px solid var(--gold); padding:12px 16px; border-radius:0 4px 4px 0; font-size:20px; font-weight:500; color:var(--gold); margin-bottom:20px; }
+.q-note-gray { background:#f0f0f0; border-left:4px solid #ccc; padding:12px 16px; border-radius:0 4px 4px 0; font-size:18px; color:#888; margin-bottom:20px; }
+
+.choices { display:flex; flex-direction:column; gap:12px; }
+.choice { display:flex; align-items:center; gap:14px; padding:20px 18px; border:1.5px solid var(--border); border-radius:8px; background:transparent; color:var(--ink); font-family:'Noto Sans JP',sans-serif; font-size:20px; font-weight:300; text-align:left; width:100%; cursor:pointer; transition:border-color 0.15s,background 0.15s; -webkit-appearance:none; line-height:1.5; }
+.choice.sel { border-color:var(--gold); background:var(--gold-pale); font-weight:500; }
+.choice-icon { font-size:24px; flex-shrink:0; }
+.check { margin-left:auto; width:24px; height:24px; border-radius:50%; border:1.5px solid var(--border); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:13px; transition:all 0.15s; }
+.choice.sel .check { background:var(--gold); border-color:var(--gold); color:#fff; }
+
+textarea { width:100%; padding:16px; border:1.5px solid var(--border); border-radius:8px; background:var(--bg); color:var(--ink); font-family:'Noto Sans JP',sans-serif; font-size:20px; font-weight:300; line-height:1.7; resize:none; outline:none; transition:border-color 0.15s; }
+textarea:focus { border-color:var(--gold); }
+textarea::placeholder { color:#b0a89e; }
+
+.btn-wrap { padding:14px 16px 0; }
+.btn-primary { width:100%; padding:20px; background:var(--ink); color:#fff; border:none; border-radius:8px; font-family:'Noto Sans JP',sans-serif; font-size:20px; font-weight:500; letter-spacing:0.08em; cursor:pointer; transition:background 0.15s; }
+.btn-primary:active { background:#333; }
+.btn-primary:disabled { background:var(--border); color:var(--ink-sub); cursor:not-allowed; }
+.btn-skip { width:100%; padding:14px; background:transparent; color:var(--ink-sub); border:none; font-family:'Noto Sans JP',sans-serif; font-size:18px; cursor:pointer; margin-top:8px; }
+
+.generating { display:flex; flex-direction:column; align-items:center; padding:72px 20px; }
+.dot-loader { display:flex; gap:10px; margin-bottom:24px; }
+.dot { width:12px; height:12px; background:var(--gold); border-radius:50%; animation:bounce 1.2s infinite ease-in-out; }
+.dot:nth-child(2){animation-delay:0.2s} .dot:nth-child(3){animation-delay:0.4s}
+@keyframes bounce{0%,80%,100%{transform:scale(0.6);opacity:0.4}40%{transform:scale(1);opacity:1}}
+.gen-text { font-size:18px; color:var(--ink-sub); letter-spacing:0.1em; }
+
+.result-tag { display:inline-block; background:var(--gold-pale); color:var(--gold); font-size:15px; letter-spacing:0.25em; padding:5px 12px; border-radius:2px; font-family:'Shippori Mincho',serif; margin-bottom:14px; }
+.review-box { background:var(--bg); border:1.5px solid var(--border); border-radius:8px; padding:18px; font-size:20px; line-height:1.9; color:var(--ink); white-space:pre-wrap; margin-bottom:10px; min-height:140px; outline:none; cursor:text; }
+.review-box:focus { border-color:var(--gold); }
+.char-count { text-align:right; font-size:16px; color:var(--ink-sub); margin-bottom:6px; }
+.edit-hint { font-size:16px; color:var(--ink-sub); margin-bottom:18px; }
+
+.btn-gold { width:100%; padding:20px; background:var(--gold); color:#fff; border:none; border-radius:8px; font-family:'Noto Sans JP',sans-serif; font-size:20px; font-weight:500; letter-spacing:0.08em; cursor:pointer; margin-bottom:12px; transition:background 0.15s; }
+.btn-gold.done { background:var(--success); }
+.btn-outline { width:100%; padding:18px; background:transparent; color:var(--ink-sub); border:1.5px solid var(--border); border-radius:8px; font-family:'Noto Sans JP',sans-serif; font-size:18px; cursor:pointer; }
+
+.copy-done { display:none; background:var(--gold-pale); border:1.5px solid var(--gold); border-radius:8px; padding:18px; font-size:18px; color:var(--gold); text-align:center; margin-bottom:14px; line-height:1.8; }
+.copy-done.show { display:block; animation:rise 0.3s ease both; }
+
+.map-btn-wrap { display:none; margin-bottom:12px; }
+.map-btn-wrap.show { display:block; animation:rise 0.3s ease both; }
+.map-btn-app { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; padding:22px 20px; background:#1a73e8; color:#fff; border:none; border-radius:8px; font-family:'Noto Sans JP',sans-serif; font-size:20px; font-weight:500; cursor:pointer; margin-bottom:10px; box-shadow:0 2px 8px rgba(26,115,232,0.3); }
+.map-btn-browser { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:16px 20px; background:transparent; color:#1a73e8; border:2px solid #1a73e8; border-radius:8px; font-family:'Noto Sans JP',sans-serif; font-size:17px; cursor:pointer; text-decoration:none; }
+.map-btn-hint { font-size:15px; color:var(--ink-sub); text-align:center; margin-bottom:10px; }
+
+.error-box { background:#fff0f0; border:1.5px solid #e08080; border-radius:8px; padding:18px; font-size:18px; color:#c00; line-height:1.7; margin:16px 16px 0; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-sub">YONAGO EIGHT</div>
+  <h1>口コミ投稿サポート</h1>
+</div>
+
+<div class="progress-wrap" id="progressWrap" style="display:none">
+  <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+  <div class="progress-label" id="progressLabel"></div>
+</div>
+
+<!-- Q1 来店回数 -->
+<div class="screen active" id="s0">
+  <div class="card">
+    <div class="q-no">QUESTION 01 / 07</div>
+    <div class="q-text">通い始めてどのくらい<br>になりますか？</div>
+    <div class="choices">
+      <button class="choice" onclick="sole(this,'visits','btnS0')"><span class="choice-icon">🌱</span>今日がはじめて<span class="check">✓</span></button>
+      <button class="choice" onclick="sole(this,'visits','btnS0')"><span class="choice-icon">🌿</span>通い始めて間もない<span class="check">✓</span></button>
+      <button class="choice" onclick="sole(this,'visits','btnS0')"><span class="choice-icon">📅</span>数ヶ月通っている<span class="check">✓</span></button>
+      <button class="choice" onclick="sole(this,'visits','btnS0')"><span class="choice-icon">⭐</span>1年以上通っている<span class="check">✓</span></button>
+    </div>
+  </div>
+  <div class="btn-wrap"><button class="btn-primary" id="btnS0" disabled onclick="go(1)">次へ</button></div>
+</div>
+
+<!-- Q2 メニュー -->
+<div class="screen" id="s1">
+  <div class="card">
+    <div class="q-no">QUESTION 02 / 07</div>
+    <div class="q-text">今回受けたメニューは？</div>
+    <div class="choices">
+      <button class="choice" onclick="sole(this,'menu','btnS1')"><span class="choice-icon">🧔</span>ヒゲ脱毛<span class="check">✓</span></button>
+      <button class="choice" onclick="sole(this,'menu','btnS1')"><span class="choice-icon">✨</span>全身脱毛<span class="check">✓</span></button>
+      <button class="choice" onclick="sole(this,'menu','btnS1')"><span class="choice-icon">💆</span>部分脱毛（ヒゲ以外）<span class="check">✓</span></button>
+      <button class="choice" onclick="sole(this,'menu','btnS1')"><span class="choice-icon">🌿</span>毛穴洗浄<span class="check">✓</span></button>
+      <button class="choice" onclick="sole(this,'menu','btnS1')"><span class="choice-icon">🔄</span>ヒゲ脱毛＋毛穴洗浄<span class="check">✓</span></button>
+    </div>
+  </div>
+  <div class="btn-wrap"><button class="btn-primary" id="btnS1" disabled onclick="go(2)">次へ</button></div>
+</div>
+
+<!-- Q3 効果・変化（複数） -->
+<div class="screen" id="s2">
+  <div class="card">
+    <div class="q-no">QUESTION 03 / 07</div>
+    <div class="q-text">効果や変化を<br>感じましたか？</div>
+    <div class="q-note">✅ 複数選択できます</div>
+    <div class="choices">
+      <button class="choice" onclick="pick(this,'effect','btnS2')"><span class="choice-icon">📉</span>髭剃りの頻度が減ってきた<span class="check">✓</span></button>
+      <button class="choice" onclick="pick(this,'effect','btnS2')"><span class="choice-icon">🌅</span>青髭が気にならなくなってきた<span class="check">✓</span></button>
+      <button class="choice" onclick="pick(this,'effect','btnS2')"><span class="choice-icon">🌸</span>肌がきれいになった・明るくなった<span class="check">✓</span></button>
+      <button class="choice" onclick="pick(this,'effect','btnS2')"><span class="choice-icon">💧</span>痛みが思ったより少なかった<span class="check">✓</span></button>
+      <button class="choice" onclick="pick(this,'effect','btnS2')"><span class="choice-icon">⚡</span>施術が早くて負担が少なかった<span class="check">✓</span></button>
+      <button class="choice" onclick="pick(this,'effect','btnS2')"><span class="choice-icon">✨</span>毛穴の汚れまでケアされた実感があった<span class="check">✓</span></button>
+    </div>
+  </div>
+  <div class="btn-wrap"><button class="btn-primary" id="btnS2" disabled onclick="go(3)">次へ</button></div>
+</div>
+
+<!-- Q4 スタッフ・雰囲気（複数） -->
+<div class="screen" id="s3">
+  <div class="card">
+    <div class="q-no">QUESTION 04 / 07</div>
+    <div class="q-text">スタッフや雰囲気は<br>どうでしたか？</div>
+    <div class="q-note">✅ 複数選択できます</div>
+    <div class="choices">
+      <button class="choice" onclick="pick(this,'staff','btnS3')"><span class="choice-icon">😊</span>話しやすくリラックスして通えている<span class="check">✓</span></button>
+      <button class="choice" onclick="pick(this,'staff','btnS3')"><span class="choice-icon">🚪</span>完全個室で周りを気にしなくてよかった<span class="check">✓</span></button>
+      <button class="choice" onclick="pick(this,'staff','btnS3')"><span class="choice-icon">👂</span>肌の状態をヒアリングして施術してくれた<span class="check">✓</span></button>
+      <button class="choice" onclick="pick(this,'staff','btnS3')"><span class="choice-icon">💬</span>脱毛以外の美容や肌の話も教えてもらえた<span class="check">✓</span></button>
+      <button class="choice" onclick="pick(this,'staff','btnS3')"><span class="choice-icon">🙌</span>来店前の不安が通ううちになくなった<span class="check">✓</span></button>
+      <button class="choice" onclick="pick(this,'staff','btnS3')"><span class="choice-icon">👔</span>プロとして信頼できる丁寧な対応だった<span class="check">✓</span></button>
+    </div>
+  </div>
+  <div class="btn-wrap"><button class="btn-primary" id="btnS3" disabled onclick="go(4)">次へ</button></div>
+</div>
+
+<!-- Q5 日常の変化（複数） -->
+<div class="screen" id="s4">
+  <div class="card">
+    <div class="q-no">QUESTION 05 / 07</div>
+    <div class="q-text">通い始めて<br>日常はどう変わりましたか？</div>
+    <div class="q-note">✅ 複数選択できます</div>
+    <div class="choices">
+      <button class="choice" onclick="pick(this,'life','btnS4')"><span class="choice-icon">⏰</span>朝の身支度が楽になった<span class="check">✓</span></button>
+      <button class="choice" onclick="pick(this,'life','btnS4')"><span class="choice-icon">😌</span>肌荒れが起きにくくなった<span class="check">✓</span></button>
+      <button class="choice" onclick="pick(this,'life','btnS4')"><span class="choice-icon">💰</span>カミソリ代などのコストが減った<span class="check">✓</span></button>
+      <button class="choice" onclick="pick(this,'life','btnS4')"><span class="choice-icon">🪞</span>鏡を見るのが気持ちよくなった<span class="check">✓</span></button>
+      <button class="choice" onclick="pick(this,'life','btnS4')"><span class="choice-icon">⬆️</span>全身脱毛や他のメニューも試したくなった<span class="check">✓</span></button>
+    </div>
+  </div>
+  <div class="btn-wrap"><button class="btn-primary" id="btnS4" disabled onclick="go(5)">次へ</button></div>
+</div>
+
+<!-- Q6 きっかけ -->
+<div class="screen" id="s5">
+  <div class="card">
+    <div class="q-no">QUESTION 06 / 07</div>
+    <div class="q-text">米子エイトを知った<br>きっかけは？</div>
+    <div class="choices">
+      <button class="choice" onclick="sole(this,'trigger','btnS5')"><span class="choice-icon">🗺️</span>Googleマップで検索した<span class="check">✓</span></button>
+      <button class="choice" onclick="sole(this,'trigger','btnS5')"><span class="choice-icon">📱</span>SNS（Instagram等）を見た<span class="check">✓</span></button>
+      <button class="choice" onclick="sole(this,'trigger','btnS5')"><span class="choice-icon">👥</span>知人・友人に紹介してもらった<span class="check">✓</span></button>
+      <button class="choice" onclick="sole(this,'trigger','btnS5')"><span class="choice-icon">🔍</span>Google検索で見つけた<span class="check">✓</span></button>
+      <button class="choice" onclick="sole(this,'trigger','btnS5')"><span class="choice-icon">📰</span>ホットペッパーから<span class="check">✓</span></button>
+    </div>
+  </div>
+  <div class="btn-wrap"><button class="btn-primary" id="btnS5" disabled onclick="go(6)">次へ</button></div>
+</div>
+
+<!-- Q7 一言 -->
+<div class="screen" id="s6">
+  <div class="card">
+    <div class="q-no">QUESTION 07 / 07</div>
+    <div class="q-text">一言メッセージを<br>お願いします</div>
+    <div class="q-note-gray">任意です。スキップしても大丈夫です</div>
+    <textarea id="freeText" rows="4" placeholder="例：青髭が気にならなくなって毎朝が楽になりました！"></textarea>
+  </div>
+  <div class="btn-wrap">
+    <button class="btn-primary" onclick="startGenerate()">口コミ文章を作成する →</button>
+    <button class="btn-skip" onclick="startGenerate(true)">スキップして作成</button>
+  </div>
+</div>
+
+<!-- 生成中 -->
+<div class="screen" id="sLoading">
+  <div class="generating">
+    <div class="dot-loader"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+    <div class="gen-text">口コミ文章を生成しています…</div>
+  </div>
+</div>
+
+<!-- 確認・コピー -->
+<div class="screen" id="sConfirm">
+  <div class="card" style="border:1.5px solid var(--gold)">
+    <div class="result-tag">生成された口コミ文章</div>
+    <div class="review-box" id="reviewBox" contenteditable="true"></div>
+    <div class="char-count" id="charCount"></div>
+    <div class="edit-hint">✏️ タップして編集できます</div>
+    <button class="btn-gold" id="copyBtn" onclick="copyText()">📋 文章をコピーする</button>
+    <div class="copy-done" id="copyDone">
+      ✅ コピーしました！<br>下のボタンからGoogleマップを開いて<br>貼り付けて投稿完了です🙏
+    </div>
+    <div class="map-btn-wrap" id="mapBtnWrap">
+      <div class="map-btn-hint">📍 コピーしたらGoogleマップに貼り付けて投稿</div>
+      <div style="background:#fff8e1;border:1.5px solid #f0c040;border-radius:8px;padding:14px 16px;font-size:16px;color:#7a5c00;line-height:1.7;margin-bottom:12px;">
+        ⚠️ 口コミ投稿にはGoogleアカウントへのログインが必要です。ログイン画面が出た場合はご自身のGoogleアカウントでログインしてください。
+      </div>
+      <a class="map-btn-app" id="mapBtnBrowser" href="#" target="_blank">🗺️ Googleマップで口コミを投稿する</a>
+    </div>
+    <button class="btn-outline" onclick="regen()" style="margin-top:4px">🔄 別の文章で作り直す</button>
+  </div>
+</div>
+
+<script>
+const ans = { visits:'', menu:'', effect:'', staff:'', life:'', trigger:'', free:'' };
+let currentMapUrl = '';
+
+function go(n) {
+  showScreen('s' + n);
+  document.getElementById('progressWrap').style.display = 'block';
+  document.getElementById('progressFill').style.width = Math.round(n/7*100) + '%';
+  document.getElementById('progressLabel').textContent = n + ' / 7 完了';
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function sole(el, key, btnId) {
+  el.closest('.choices').querySelectorAll('.choice').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+  ans[key] = el.textContent.replace('✓','').trim();
+  document.getElementById(btnId).disabled = false;
+}
+
+function pick(el, key, btnId) {
+  el.classList.toggle('sel');
+  ans[key] = [...el.closest('.choices').querySelectorAll('.choice.sel')]
+    .map(e => e.textContent.replace('✓','').trim()).join('、');
+  document.getElementById(btnId).disabled = ans[key].length === 0;
+}
+
+function startGenerate(skip) {
+  ans.free = skip ? '' : document.getElementById('freeText').value.trim();
+  showScreen('sLoading');
+  document.getElementById('progressWrap').style.display = 'none';
+  callGenerate();
+}
+
+function callGenerate() {
+  google.script.run
+    .withSuccessHandler(function(result) {
+      currentMapUrl = result.mapUrl;
+      document.getElementById('reviewBox').textContent = result.text;
+      document.getElementById('charCount').textContent = result.text.length + '文字';
+      document.getElementById('copyBtn').textContent = '📋 文章をコピーする';
+      document.getElementById('copyBtn').classList.remove('done');
+      document.getElementById('copyDone').classList.remove('show');
+      document.getElementById('mapBtnWrap').classList.remove('show');
+      document.getElementById('mapBtnBrowser').href = result.mapUrl;
+      showScreen('sConfirm');
+    })
+    .withFailureHandler(function(err) {
+      showError('文章の生成に失敗しました。\nもう一度お試しください。\n\n' + err.message);
+    })
+    .generateReviewServer(ans);
+}
+
+function copyText() {
+  const text = document.getElementById('reviewBox').textContent.trim();
+  navigator.clipboard.writeText(text).then(function() {
+    document.getElementById('copyBtn').textContent = '✅ コピーしました！';
+    document.getElementById('copyBtn').classList.add('done');
+    document.getElementById('copyDone').classList.add('show');
+    document.getElementById('mapBtnWrap').classList.add('show');
+  }).catch(function() {
+    const box = document.getElementById('reviewBox');
+    const range = document.createRange();
+    range.selectNodeContents(box);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+    document.getElementById('copyDone').innerHTML = '文章を選択しました。<br>長押し → コピーしてください。';
+    document.getElementById('copyDone').classList.add('show');
+    document.getElementById('mapBtnWrap').classList.add('show');
+  });
+}
+
+function openMapApp() {
+  // Googleマップアプリを直接起動（アプリ未インストールでも安全）
+  const placeId = currentMapUrl.split('placeid=')[1] || '';
+  const appUrl = 'https://maps.google.com/?cid=' + placeId + '&action=reviews';
+  window.open(appUrl, '_blank');
+}
+
+function regen() {
+  showScreen('sLoading');
+  document.getElementById('progressWrap').style.display = 'none';
+  callGenerate();
+}
+
+function showError(msg) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const div = document.createElement('div');
+  div.className = 'error-box';
+  div.innerHTML = '⚠️ ' + msg.replace(/\n/g,'<br>') + '<br><br><button class="btn-outline" style="margin-top:8px" onclick="location.reload()">ページを再読み込み</button>';
+  document.body.appendChild(div);
+}
+</script>
+</body>
+</html>
